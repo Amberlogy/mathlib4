@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2020 Johan Commelin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Johan Commelin, Julian Kuelshammer, Heather Macbeth, Mitchell Lee
+Authors: Johan Commelin, Julian Kuelshammer, Heather Macbeth, Mitchell Lee, Amberlogy
 -/
 module
 
@@ -35,6 +35,8 @@ with integral coefficients.
 * `Polynomial.Chebyshev.T_mul`, the `(m * n)`-th Chebyshev polynomial of the first kind is the
   composition of the `m`-th and `n`-th Chebyshev polynomials of the first kind. There is a similar
   statement `Polynomial.Chebyshev.C_mul` for the `C` polynomials.
+* `Polynomial.Chebyshev.T_sq_add_one_sub_X_sq_mul_U_sq`, the Pell equation
+  $`T_{n+1}^2 + (1 - X^2) U_n^2 = 1`$.
 
 ## Implementation notes
 
@@ -500,6 +502,31 @@ theorem two_mul_T_eq_U_sub_U (n : ℤ) : 2 * T R (n + 2) = U R (n + 2) - U R n :
 
 theorem U_eq_two_mul_T_add_U (n : ℤ) : U R (n + 2) = 2 * T R (n + 2) + U R n := by
   linear_combination (norm := ring_nf) - (two_mul_T_eq_U_sub_U R n)
+
+/-- The Chebyshev polynomials of the first and second kinds satisfy Pell's equation
+$`T_{n+1}^2 + (1 - X^2) U_n^2 = 1`$. -/
+theorem T_sq_add_one_sub_X_sq_mul_U_sq (n : ℤ) :
+    T R (n + 1) ^ 2 + (1 - X ^ 2) * U R n ^ 2 = 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show (n : ℤ) + 1 + 1 = n + 2 by omega, T_eq_X_mul_T_sub_pol_U, U_eq_X_mul_U_add_T]
+    linear_combination (norm := ring_nf) ih
+  | pred n ih =>
+    have hT : T R (-n) = X * T R (-n + 1) + (1 - X ^ 2) * U R (-n) :=
+      calc
+        T R (-n) = 2 * X * T R (-n + 1) - T R (-n + 2) := by rw [T_add_two]; ring
+        _ = 2 * X * T R (-n + 1) - (X * T R (-n + 1) - (1 - X ^ 2) * U R (-n)) := by
+          rw [T_eq_X_mul_T_sub_pol_U]
+        _ = _ := by ring
+    have hU : U R (-n - 1) = X * U R (-n) - T R (-n + 1) :=
+      calc
+        U R (-n - 1) = 2 * X * U R (-n) - U R (-n + 1) := by rw [U_add_one]; ring
+        _ = 2 * X * U R (-n) - (T R (-n + 1) + X * U R (-n)) := by
+          rw [U_eq_X_mul_U_add_T]; ring
+        _ = _ := by ring
+    rw [show (-n - 1 + 1 : ℤ) = -n by omega, hT, hU]
+    linear_combination (norm := ring_nf) ih
 
 theorem U_mem_span_T (n : ℕ) : U R n ∈ Submodule.span ℕ ((fun m : ℕ => T R m) '' Set.Icc 0 n) := by
   induction n using Nat.twoStepInduction with
